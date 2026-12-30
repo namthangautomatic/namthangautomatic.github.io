@@ -16,7 +16,7 @@
     .side{width:240px;background:#222d32;color:#b8c7ce;flex-shrink:0}
     .nav{display:block;width:100%;text-align:left;background:none;border:none;color:#b8c7ce;padding:12px 15px;cursor:pointer;border-left:3px solid transparent;font-size:14px}
     .nav.act{background:#1e282c;color:#fff;border-left-color:#0073b7}
-    .main{flex:1;display:flex;flex-direction:column;overflow-x:hidden}
+    .main{flex:1;display:flex;flex-direction:column;min-width:0;overflow-x:hidden}
     .top{background:#fff;padding:10px 15px;border-bottom:1px solid #ddd;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px}
     .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:12px;margin-bottom:15px}
     .kpi{border-radius:4px;color:#fff;overflow:hidden;box-shadow:0 1px 3px rgba(0,0,0,.15)}
@@ -26,11 +26,28 @@
     .mat{background:#f8fafc;border:1px solid #e2e8f0;border-left:4px solid #0073b7;border-radius:4px;padding:10px 12px}
     .mat .lbl{font-size:12px;color:#64748b;font-weight:bold}
     .mat .val{font-size:19px;font-weight:bold;color:#1e293b;margin-top:4px}
-    .card{background:#fff;border-radius:4px;padding:15px;margin-bottom:15px;box-shadow:0 1px 3px rgba(0,0,0,.1);overflow-x:auto}
+    .card{background:#fff;border-radius:4px;padding:15px;margin-bottom:15px;box-shadow:0 1px 3px rgba(0,0,0,.1)}
+    .tbl-wrap{width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch}
     table{width:100%;border-collapse:collapse;font-size:13px;text-align:center}
     th,td{padding:7px 8px;border:1px solid #ddd;white-space:nowrap}
     th{background:#f4f6f9}
     tfoot td{background:#f4f6f9;font-weight:bold}
+
+    @media (max-width: 768px) {
+      #pg2{flex-direction:column}
+      .side{width:100%;display:flex;flex-wrap:wrap}
+      .side > div:first-child, .side > div:nth-child(2){width:100%}
+      .nav{width:50%;text-align:center;border-left:none;border-bottom:3px solid transparent;padding:10px 5px;font-size:13px}
+      .nav.act{border-left:none;border-bottom-color:#0073b7}
+      .top > div:first-child, .top > div:last-child{width:100%}
+      .top input[type="date"]{flex:1;min-width:120px}
+      .top > div:last-child{display:flex;justify-content:space-between;align-items:center;border-top:1px solid #eee;padding-top:8px}
+      .kpis, .mats{grid-template-columns:repeat(2,1fr);gap:8px}
+      .kpi-in{padding:12px}
+      .kpi h2{font-size:22px}
+      .mat .val{font-size:16px}
+      .card{padding:12px}
+    }
   </style>
 </head>
 <body>
@@ -45,7 +62,6 @@
       <button class="btn" style="width:100%;background:#0073b7" onclick="go()">ĐĂNG NHẬP HỆ THỐNG</button>
     </div>
   </div>
-
 
   <div id="pg2" class="hide">
     <div class="side">
@@ -90,7 +106,7 @@
           </div>
 
           <div class="card">
-            <div style="display:flex;justify-content:space-between;margin-bottom:10px">
+            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;margin-bottom:10px">
               <b>📈 Biểu đồ sản lượng theo khung giờ</b>
               <b style="color:#dd4b39">Tổng KL: <span id="tKL">0.00 m³</span></b>
             </div>
@@ -98,36 +114,40 @@
           </div>
 
           <div class="card">
-            <div style="display:flex;justify-content:space-between;margin-bottom:10px">
+            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px">
               <b>🗄️ Dữ liệu bảng dbo.LichSuTramTron</b>
               <button id="bCsv" class="btn" style="background:#00a65a" onclick="csv()">Xuất Excel (.csv)</button>
             </div>
-            <table>
-              <thead>
-                <tr>
-                  <th>ID</th><th>Ngày</th><th>Giờ</th><th>Đơn Hàng</th><th>Biển Số Xe</th><th>Mác BT</th>
-                  <th>Chuyến</th><th>Mẻ</th><th>KL Mẻ (m³)</th>
-                  <th>Cát 1</th><th>Cát 2</th><th>Cát 3</th>
-                  <th>Đá 1</th><th>Đá 2</th>
-                  <th>Xi 1</th><th>Xi 2</th><th>Xi 3</th><th>Xi 4</th>
-                  <th>Nước</th><th>Phụ Gia 1</th><th>Phụ Gia 2</th>
-                </tr>
-              </thead>
-              <tbody id="tb"></tbody>
-              <tfoot id="tf"></tfoot>
-            </table>
+            <div class="tbl-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>ID</th><th>Ngày</th><th>Giờ</th><th>Đơn Hàng</th><th>Biển Số Xe</th><th>Mác BT</th>
+                    <th>Chuyến</th><th>Mẻ</th><th>KL Mẻ (m³)</th>
+                    <th>Cát 1</th><th>Cát 2</th><th>Cát 3</th>
+                    <th>Đá 1</th><th>Đá 2</th>
+                    <th>Xi 1</th><th>Xi 2</th><th>Xi 3</th><th>Xi 4</th>
+                    <th>Nước</th><th>Phụ Gia 1</th><th>Phụ Gia 2</th>
+                  </tr>
+                </thead>
+                <tbody id="tb"></tbody>
+                <tfoot id="tf"></tfoot>
+              </table>
+            </div>
           </div>
         </div>
 
         <div id="t2" class="hide">
           <div class="card">
             <b>Tổng hợp sản lượng theo Đơn Hàng / Khách Hàng trong khoảng thời gian đã chọn:</b><br><br>
-            <table>
-              <thead>
-                <tr><th>Đơn Hàng / Khách</th><th>Số Chuyến</th><th>Số Mẻ</th><th>Tổng Khối Lượng (m³)</th></tr>
-              </thead>
-              <tbody id="tbDonHang"></tbody>
-            </table>
+            <div class="tbl-wrap">
+              <table>
+                <thead>
+                  <tr><th>Đơn Hàng / Khách</th><th>Số Chuyến</th><th>Số Mẻ</th><th>Tổng Khối Lượng (m³)</th></tr>
+                </thead>
+                <tbody id="tbDonHang"></tbody>
+              </table>
+            </div>
           </div>
         </div>
       </div>

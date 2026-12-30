@@ -66,7 +66,7 @@
   <div id="pg2" class="hide">
     <div class="side">
       <div style="background:#fff;color:#0073b7;padding:14px;font-weight:800;font-size:17px">🏭 NamThangAutomatic</div>
-      <div style="background:#1a2226;color:#fff;padding:10px 15px;font-size:12px;font-weight:bold">CLOUD: ThongKeTramTron</div>
+      <div id="lblCloud" style="background:#1a2226;color:#fff;padding:10px 15px;font-size:12px;font-weight:bold">CLOUD: ThongKeTramTron</div>
       <button class="nav act" onclick="tab('TRANG TỔNG QUAN','t1',this)">📊 Trang tổng quan</button>
       <button class="nav" onclick="tab('BÁO CÁO ĐƠN HÀNG','t2',this)">📋 Báo cáo đơn hàng</button>
     </div>
@@ -74,6 +74,7 @@
     <div class="main">
       <div class="top">
         <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+          <select id="selTram" class="inp hide" style="margin:0;width:auto;padding:6px 10px;font-weight:bold;color:#0073b7;border-color:#0073b7" onchange="doiTram()"></select>
           <label style="font-size:13px;font-weight:bold">Từ ngày:</label>
           <input type="date" id="sTu" class="inp" style="margin:0;width:auto;padding:6px 10px" onchange="loadData()">
           <label style="font-size:13px;font-weight:bold">Đến ngày:</label>
@@ -154,12 +155,23 @@
     </div>
   </div>
   <script>
-    const FB_HOST = "tramtronbetong-5902c-default-rtdb.asia-southeast1";
-    const FB_URL = "https://" + FB_HOST + ".firebasedatabase.app/LichSuTramTron.json";
+    // 1. Cấu hình danh sách các trạm (mỗi trạm trỏ về 1 project Firebase độc lập)
+    const TRAMS = {
+      ngahai: {
+        ten: "Trạm Nga Hải",
+        url: "https://firebasedatabase.app"
+      },
+      duyminh: {
+        ten: "Trạm Duy Minh",
+        url: "https://firebasedatabase.app"
+      }
+    };
 
+    // 2. Phân quyền tài khoản đăng nhập
     const USERS = {
-      admin: { p: "1234567", n: "Giám đốc (Admin)" },
-      tramtronngahai: { p: "123456", n: "Kế Toán" }
+      admin:           { p: "1234567", n: "Giám đốc (Admin)",   trams: ["ngahai", "duyminh"] },
+      tramtronngahai:  { p: "123456",  n: "Kế Toán Nga Hải",    trams: ["ngahai"] },
+      tramtronduyminh: { p: "123456",  n: "Kế Toán Duy Minh",   trams: ["duyminh"] }
     };
 
     const VAT_LIEU = [
@@ -171,7 +183,7 @@
       { k: "PhuGia1", l: "PHỤ GIA 1", c: "#00a65a" }, { k: "PhuGia2", l: "PHỤ GIA 2", c: "#27ae60" }
     ];
 
-    let dsGoc = [], dsLoc = [], timer = null;
+    let dsGoc = [], dsLoc = [], timer = null, tramHienTai = "";
     const so = v => Number(String(v ?? 0).replace(/,/g, "")) || 0;
     const fmt = n => n.toLocaleString("vi-VN", { maximumFractionDigits: 2 });
     const esc = s => String(s ?? "").replace(/[&<>"]/g, m => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[m]));
@@ -179,16 +191,33 @@
     async function go() {
       const u = document.getElementById("u").value.trim().toLowerCase();
       const p = document.getElementById("p").value.trim();
-      if (!USERS[u] || USERS[u].p !== p) return document.getElementById("err").classList.remove("hide");
+      const user = USERS[u];
+      if (!user || user.p !== p) return document.getElementById("err").classList.remove("hide");
 
       document.getElementById("err").classList.add("hide");
-      document.getElementById("rTxt").innerText = USERS[u].n;
+      document.getElementById("rTxt").innerText = user.n;
+
+      const sel = document.getElementById("selTram");
+      sel.innerHTML = user.trams.map(id => `<option value="${id}">🏭 ${TRAMS[id].ten}</option>`).join("");
+      if (user.trams.length > 1) sel.classList.remove("hide");
+      else sel.classList.add("hide");
+
+      tramHienTai = user.trams[0];
+      document.getElementById("lblCloud").innerText = "CLOUD: " + TRAMS[tramHienTai].ten.toUpperCase();
+
       document.getElementById("pg1").classList.add("hide");
       document.getElementById("pg2").classList.remove("hide");
 
       await taiDuLieu(true);
       if (timer) clearInterval(timer);
       timer = setInterval(() => taiDuLieu(false), 10000);
+    }
+
+    async function doiTram() {
+      tramHienTai = document.getElementById("selTram").value;
+      document.getElementById("lblCloud").innerText = "CLOUD: " + TRAMS[tramHienTai].ten.toUpperCase();
+      dsGoc = [];
+      await taiDuLieu(true);
     }
 
     function out() {
@@ -199,9 +228,13 @@
 
     async function taiDuLieu(autoDate) {
       try {
-        const res = await fetch(FB_URL);
+        const res = await fetch(TRAMS[tramHienTai].url);
         const data = await res.json();
-        if (!data) return;
+        if (!data) {
+          dsGoc = [];
+          loadData();
+          return;
+        }
 
         const arr = Array.isArray(data) ? data.filter(Boolean) : Object.values(data);
         dsGoc = arr.map(r => {
@@ -303,7 +336,7 @@
       const blob = new Blob(["\uFEFF" + [head, ...rows].join("\n")], { type: "text/csv;charset=utf-8;" });
       const a = document.createElement("a");
       a.href = URL.createObjectURL(blob);
-      a.download = `BaoCao_${document.getElementById("sTu").value}_den_${document.getElementById("sDen").value}.csv`;
+      a.download = `BaoCao_${tramHienTai}_${document.getElementById("sTu").value}_den_${document.getElementById("sDen").value}.csv`;
       a.click();
     }
   </script>

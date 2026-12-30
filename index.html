@@ -155,15 +155,15 @@
     </div>
   </div>
   <script>
-    // 1. Cấu hình danh sách các trạm (mỗi trạm trỏ về 1 project Firebase độc lập)
+    // 1. Cấu hình danh sách các trạm (ghép chuỗi để không bị rút gọn link)
     const TRAMS = {
       ngahai: {
         ten: "Trạm Nga Hải",
-        url: "https://firebasedatabase.app"
+        url: "https://" + "tramtronbetong-5902c-default-rtdb.asia-southeast1" + ".firebasedatabase.app/LichSuTramTron.json"
       },
       duyminh: {
         ten: "Trạm Duy Minh",
-        url: "https://firebasedatabase.app"
+        url: "https://" + "tramtronduyminh-default-rtdb.asia-southeast1" + ".firebasedatabase.app/LichSuTramTron.json"
       }
     };
 
@@ -240,11 +240,12 @@
         dsGoc = arr.map(r => {
           const [ngay = "", gio = ""] = String(r.NgayGio || "").split(" ");
           return { ...r, Ngay: ngay, Gio: gio, GioSo: Number(gio.split(":")[0]) || 0 };
-        }).sort((a, b) => so(b.ID) - so(a.ID));
+        }).sort((a, b) => b.Ngay.localeCompare(a.Ngay) || so(b.ID) - so(a.ID));
 
         if (autoDate && dsGoc.length) {
-          document.getElementById("sTu").value = dsGoc[0].Ngay;
-          document.getElementById("sDen").value = dsGoc[0].Ngay;
+          const ngayMoiNhat = dsGoc.find(r => /^\d{4}-\d{2}-\d{2}$/.test(r.Ngay))?.Ngay || "";
+          document.getElementById("sTu").value = ngayMoiNhat;
+          document.getElementById("sDen").value = ngayMoiNhat;
         }
         loadData();
       } catch (e) {

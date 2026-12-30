@@ -1,3 +1,137 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>NamThangAutomatic - Quản Lý Trạm Trộn (Online)</title>
+  <style>
+    *{box-sizing:border-box;font-family:Arial,sans-serif}
+    body{margin:0;background:#ecf0f5;color:#333}
+    .hide{display:none!important}
+    #pg1{min-height:100vh;background:linear-gradient(135deg,#1a2226,#0073b7);display:flex;align-items:center;justify-content:center;padding:15px}
+    .box1{background:#fff;width:100%;max-width:360px;border-radius:6px;padding:25px;box-shadow:0 8px 20px rgba(0,0,0,.3)}
+    .inp{width:100%;padding:10px;margin:6px 0 14px;border:1px solid #ccc;border-radius:4px}
+    .btn{padding:9px 14px;border:none;border-radius:4px;cursor:pointer;font-weight:bold;color:#fff}
+    #pg2{display:flex;min-height:100vh}
+    .side{width:240px;background:#222d32;color:#b8c7ce;flex-shrink:0}
+    .nav{display:block;width:100%;text-align:left;background:none;border:none;color:#b8c7ce;padding:12px 15px;cursor:pointer;border-left:3px solid transparent;font-size:14px}
+    .nav.act{background:#1e282c;color:#fff;border-left-color:#0073b7}
+    .main{flex:1;display:flex;flex-direction:column;overflow-x:hidden}
+    .top{background:#fff;padding:10px 15px;border-bottom:1px solid #ddd;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px}
+    .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:12px;margin-bottom:15px}
+    .kpi{border-radius:4px;color:#fff;overflow:hidden;box-shadow:0 1px 3px rgba(0,0,0,.15)}
+    .kpi-in{padding:15px}
+    .kpi h2{margin:0 0 5px;font-size:28px}
+    .mats{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px;margin-top:10px}
+    .mat{background:#f8fafc;border:1px solid #e2e8f0;border-left:4px solid #0073b7;border-radius:4px;padding:10px 12px}
+    .mat .lbl{font-size:12px;color:#64748b;font-weight:bold}
+    .mat .val{font-size:19px;font-weight:bold;color:#1e293b;margin-top:4px}
+    .card{background:#fff;border-radius:4px;padding:15px;margin-bottom:15px;box-shadow:0 1px 3px rgba(0,0,0,.1);overflow-x:auto}
+    table{width:100%;border-collapse:collapse;font-size:13px;text-align:center}
+    th,td{padding:7px 8px;border:1px solid #ddd;white-space:nowrap}
+    th{background:#f4f6f9}
+    tfoot td{background:#f4f6f9;font-weight:bold}
+  </style>
+</head>
+<body>
+  <div id="pg1">
+    <div class="box1">
+      <h2 style="margin:0 0 15px;color:#0073b7;text-align:center;font-size:20px">🏭 NamThangAutomatic</h2>
+      <div id="err" class="hide" style="background:#f8d7da;color:#721c24;padding:8px;border-radius:4px;font-size:13px;margin-bottom:10px">Sai tài khoản hoặc mật khẩu!</div>
+      <label style="font-size:13px;font-weight:bold">Tài khoản</label>
+      <input id="u" class="inp" value="admin">
+      <label style="font-size:13px;font-weight:bold">Mật khẩu</label>
+      <input id="p" type="password" class="inp" value="123456">
+      <button class="btn" style="width:100%;background:#0073b7" onclick="go()">ĐĂNG NHẬP HỆ THỐNG</button>
+    </div>
+  </div>
+
+  <div id="pg2" class="hide">
+    <div class="side">
+      <div style="background:#fff;color:#0073b7;padding:14px;font-weight:800;font-size:17px">🏭 NamThangAutomatic</div>
+      <div style="background:#1a2226;color:#fff;padding:10px 15px;font-size:12px;font-weight:bold">CLOUD: ThongKeTramTron</div>
+      <button class="nav act" onclick="tab('TRANG TỔNG QUAN','t1',this)">📊 Trang tổng quan</button>
+      <button class="nav" onclick="tab('BÁO CÁO ĐƠN HÀNG','t2',this)">📋 Báo cáo đơn hàng</button>
+    </div>
+
+    <div class="main">
+      <div class="top">
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+          <label style="font-size:13px;font-weight:bold">Từ ngày:</label>
+          <input type="date" id="sTu" class="inp" style="margin:0;width:auto;padding:6px 10px" onchange="loadData()">
+          <label style="font-size:13px;font-weight:bold">Đến ngày:</label>
+          <input type="date" id="sDen" class="inp" style="margin:0;width:auto;padding:6px 10px" onchange="loadData()">
+          <button class="btn" style="background:#0073b7" onclick="loadData()">🔄 Lọc dữ liệu</button>
+        </div>
+        <div>
+          <b id="rTxt" style="margin-right:10px;font-size:13px"></b>
+          <button class="btn" style="background:#dd4b39" onclick="out()">Thoát</button>
+        </div>
+      </div>
+
+      <div style="background:#0073b7;color:#fff;padding:10px 20px;font-weight:bold" id="tt">TRANG TỔNG QUAN</div>
+
+      <div style="padding:15px">
+        <div id="t1">
+          <div class="kpis">
+            <div class="kpi" style="background:#00a7d0"><div class="kpi-in"><h2 id="k1">0</h2><div>Tổng số mẻ trộn</div></div></div>
+            <div class="kpi" style="background:#00a65a"><div class="kpi-in"><h2 id="k2">0</h2><div>Số chuyến xe</div></div></div>
+            <div class="kpi" style="background:#f39c12;color:#222"><div class="kpi-in"><h2 id="k3">0</h2><div>Số xe hoạt động</div></div></div>
+            <div class="kpi" style="background:#dd4b39"><div class="kpi-in"><h2 id="k4">0</h2><div>Đơn hàng / Khách</div></div></div>
+          </div>
+
+          <div class="card">
+            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px">
+              <b>🧱 Tổng vật liệu đã tiêu thụ chi tiết (<span id="lblKhoangNgay">--</span>)</b>
+              <span style="font-size:12px;color:#666">Cộng dồn 12 thành phần trong kỳ lọc</span>
+            </div>
+            <div class="mats" id="matCards"></div>
+          </div>
+
+          <div class="card">
+            <div style="display:flex;justify-content:space-between;margin-bottom:10px">
+              <b>📈 Biểu đồ sản lượng theo khung giờ</b>
+              <b style="color:#dd4b39">Tổng KL: <span id="tKL">0.00 m³</span></b>
+            </div>
+            <svg id="svg" width="100%" height="130" viewBox="0 0 700 130" preserveAspectRatio="none"></svg>
+          </div>
+
+          <div class="card">
+            <div style="display:flex;justify-content:space-between;margin-bottom:10px">
+              <b>🗄️ Dữ liệu bảng dbo.LichSuTramTron</b>
+              <button id="bCsv" class="btn" style="background:#00a65a" onclick="csv()">Xuất Excel (.csv)</button>
+            </div>
+            <table>
+              <thead>
+                <tr>
+                  <th>ID</th><th>Ngày</th><th>Giờ</th><th>Đơn Hàng</th><th>Biển Số Xe</th><th>Mác BT</th>
+                  <th>Chuyến</th><th>Mẻ</th><th>KL Mẻ (m³)</th>
+                  <th>Cát 1</th><th>Cát 2</th><th>Cát 3</th>
+                  <th>Đá 1</th><th>Đá 2</th>
+                  <th>Xi 1</th><th>Xi 2</th><th>Xi 3</th><th>Xi 4</th>
+                  <th>Nước</th><th>Phụ Gia 1</th><th>Phụ Gia 2</th>
+                </tr>
+              </thead>
+              <tbody id="tb"></tbody>
+              <tfoot id="tf"></tfoot>
+            </table>
+          </div>
+        </div>
+
+        <div id="t2" class="hide">
+          <div class="card">
+            <b>Tổng hợp sản lượng theo Đơn Hàng / Khách Hàng trong khoảng thời gian đã chọn:</b><br><br>
+            <table>
+              <thead>
+                <tr><th>Đơn Hàng / Khách</th><th>Số Chuyến</th><th>Số Mẻ</th><th>Tổng Khối Lượng (m³)</th></tr>
+              </thead>
+              <tbody id="tbDonHang"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
   <script>
     const FB_HOST = "tramtronbetong-5902c-default-rtdb.asia-southeast1";
     const FB_URL = "https://" + FB_HOST + ".firebasedatabase.app/LichSuTramTron.json";
@@ -43,22 +177,27 @@
     }
 
     async function taiDuLieu(autoDate) {
-      const res = await fetch(FB_URL);
-      const data = await res.json();
-      if (!data) return;
+      try {
+        const res = await fetch(FB_URL);
+        const data = await res.json();
+        if (!data) return;
 
-      const arr = Array.isArray(data) ? data.filter(Boolean) : Object.values(data);
-      dsGoc = arr.map(r => {
-        const [ngay = "", gio = ""] = String(r.NgayGio || "").split(" ");
-        return { ...r, Ngay: ngay, Gio: gio, GioSo: Number(gio.split(":")[0]) || 0 };
-      }).sort((a, b) => so(b.ID) - so(a.ID));
+        const arr = Array.isArray(data) ? data.filter(Boolean) : Object.values(data);
+        dsGoc = arr.map(r => {
+          const [ngay = "", gio = ""] = String(r.NgayGio || "").split(" ");
+          return { ...r, Ngay: ngay, Gio: gio, GioSo: Number(gio.split(":")[0]) || 0 };
+        }).sort((a, b) => so(b.ID) - so(a.ID));
 
-      if (autoDate && dsGoc.length) {
-        document.getElementById("sTu").value = dsGoc[0].Ngay;
-        document.getElementById("sDen").value = dsGoc[0].Ngay;
+        if (autoDate && dsGoc.length) {
+          document.getElementById("sTu").value = dsGoc[0].Ngay;
+          document.getElementById("sDen").value = dsGoc[0].Ngay;
+        }
+        loadData();
+      } catch (e) {
+        console.error(e);
       }
-      loadData();
     }
+
     function loadData() {
       const tu = document.getElementById("sTu").value;
       const den = document.getElementById("sDen").value;

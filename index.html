@@ -108,7 +108,7 @@
 
         <div class="card">
           <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;margin-bottom:10px">
-            <b>📊 Biểu đồ sản lượng theo tháng</b>
+            <b>📊 Biểu đồ sản lượng theo ngày</b>
             <b style="color:#dd4b39">Tổng KL: <span id="tKL">0.00 m³</span></b>
           </div>
           <svg id="svg" width="100%" height="170" viewBox="0 0 700 170"></svg>
@@ -137,6 +137,7 @@
           </div>
         </div>
       </div>
+
       <div id="t2" class="hide">
         <div class="card">
           <b>Tổng hợp sản lượng theo Đơn Hàng / Khách Hàng trong khoảng thời gian đã chọn:</b><br><br>
@@ -187,6 +188,7 @@
 
   const so = v => Number(String(v ?? 0).replace(/,/g, "")) || 0;
   const fmt = n => n.toLocaleString("vi-VN", { maximumFractionDigits: 2 });
+  const fmtNgay = d => /^\d{4}-\d{2}-\d{2}$/.test(d || "") ? d.split("-").reverse().join("/") : (d || "");
   const esc = s => String(s ?? "").replace(/[&<>"]/g, m => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[m]));
 
   async function go() {
@@ -248,7 +250,7 @@
   function loadData() {
     const tu = document.getElementById("sTu").value;
     const den = document.getElementById("sDen").value;
-    document.getElementById("lblKhoangNgay").innerText = tu === den ? tu : `${tu} → ${den}`;
+    document.getElementById("lblKhoangNgay").innerText = tu === den ? fmtNgay(tu) : `${fmtNgay(tu)} → ${fmtNgay(den)}`;
     dsLoc = dsGoc.filter(r => r.Ngay && (!tu || r.Ngay >= tu) && (!den || r.Ngay <= den));
     render();
   }
@@ -268,7 +270,7 @@
     ).join("");
 
     document.getElementById("tb").innerHTML = dsLoc.length ? dsLoc.map(r => `<tr>
-      <td><b>${esc(r.ID)}</b></td><td>${esc(r.Ngay)}</td><td>${esc(r.Gio)}</td>
+      <td><b>${esc(r.ID)}</b></td><td>${esc(fmtNgay(r.Ngay))}</td><td>${esc(r.Gio)}</td>
       <td>${esc(r.DonHang)}</td><td>${esc(r.BienSoXe)}</td><td><b>${esc(r.TenMac)}</b></td>
       <td>${esc(r.MaChuyen)}</td><td>${esc(r.MeTron)}</td>
       <td style="color:#0073b7"><b>${so(r.KhoiLuongMe)}</b></td>
@@ -285,29 +287,30 @@
     document.getElementById("k4").innerText = new Set(dsLoc.map(r => r.DonHang).filter(Boolean)).size;
     document.getElementById("tKL").innerText = tongKL.toFixed(2) + " m³";
 
-    // Vẽ biểu đồ cột sản lượng theo tháng
-    const nhomThang = {};
+    // Vẽ biểu đồ cột sản lượng theo ngày (DD/MM/YYYY)
+    const nhomNgay = {};
     dsLoc.forEach(r => {
-      const thang = r.Ngay.slice(0, 7);
-      if (thang.length === 7) nhomThang[thang] = (nhomThang[thang] || 0) + so(r.KhoiLuongMe);
+      if (r.Ngay.length === 10) nhomNgay[r.Ngay] = (nhomNgay[r.Ngay] || 0) + so(r.KhoiLuongMe);
     });
-    const dsThang = Object.keys(nhomThang).sort();
-    if (!dsThang.length) {
+    const dsNgay = Object.keys(nhomNgay).sort();
+    if (!dsNgay.length) {
       document.getElementById("svg").innerHTML = `<text x="350" y="90" text-anchor="middle" fill="#888" font-size="13">Không có dữ liệu biểu đồ</text>`;
     } else {
-      const max = Math.max(...Object.values(nhomThang), 10);
-      const step = 700 / dsThang.length;
-      const barW = Math.min(45, step * 0.55);
-      document.getElementById("svg").innerHTML = `<line x1="0" y1="142" x2="700" y2="142" stroke="#ddd" stroke-width="1"/>` + dsThang.map((th, i) => {
-        const val = nhomThang[th];
+      const max = Math.max(...Object.values(nhomNgay), 10);
+      const step = 700 / dsNgay.length;
+      const barW = Math.min(42, step * 0.65);
+      const buocNhay = Math.ceil(dsNgay.length / 9); // Tự giãn nhãn DD/MM/YYYY để không đè chữ
+      document.getElementById("svg").innerHTML = `<line x1="0" y1="142" x2="700" y2="142" stroke="#ddd" stroke-width="1"/>` + dsNgay.map((ng, i) => {
+        const val = nhomNgay[ng];
         const h = (val / max) * 110;
         const x = i * step + (step - barW) / 2;
         const y = 142 - h;
         const cx = x + barW / 2;
-        const lblThang = th.split("-").reverse().join("/");
-        return `<rect x="${x}" y="${y}" width="${barW}" height="${h}" fill="#0073b7" rx="3"/>
-                <text x="${cx}" y="${y - 5}" text-anchor="middle" font-size="11" font-weight="bold" fill="#333">${val.toFixed(1)}</text>
-                <text x="${cx}" y="160" text-anchor="middle" font-size="11" fill="#555">${lblThang}</text>`;
+        const lblNgay = fmtNgay(ng);
+        const hienNhan = i % buocNhay === 0 || i === dsNgay.length - 1;
+        return `<rect x="${x}" y="${y}" width="${barW}" height="${h}" fill="#0073b7" rx="3"><title>Ngày ${lblNgay}: ${val.toFixed(2)} m³</title></rect>` +
+          (hienNhan ? `<text x="${cx}" y="${y - 5}" text-anchor="middle" font-size="11" font-weight="bold" fill="#333">${val.toFixed(1)}</text>
+                       <text x="${cx}" y="160" text-anchor="middle" font-size="10.5" fill="#555">${lblNgay}</text>` : "");
       }).join("");
     }
 
@@ -336,13 +339,13 @@
     const q = v => `"${String(v ?? "").replace(/"/g, '""')}"`;
     const head = "ID,Ngay,Gio,DonHang,BienSoXe,TenMac,Chuyen,Me,KhoiLuong,Cat1,Cat2,Cat3,Da1,Da2,Xi1,Xi2,Xi3,Xi4,Nuoc,PhuGia1,PhuGia2";
     const rows = dsLoc.map(r => [
-      r.ID, r.Ngay, r.Gio, r.DonHang, r.BienSoXe, r.TenMac, r.MaChuyen, r.MeTron, so(r.KhoiLuongMe),
+      r.ID, fmtNgay(r.Ngay), r.Gio, r.DonHang, r.BienSoXe, r.TenMac, r.MaChuyen, r.MeTron, so(r.KhoiLuongMe),
       ...VAT_LIEU.map(m => so(r[m.k]))
     ].map(q).join(","));
     const blob = new Blob(["\uFEFF" + [head, ...rows].join("\n")], { type: "text/csv;charset=utf-8;" });
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
-    a.download = `BaoCao_${tramHienTai}_${document.getElementById("sTu").value}_den_${document.getElementById("sDen").value}.csv`;
+    a.download = `BaoCao_${tramHienTai}_${fmtNgay(document.getElementById("sTu").value).replace(/\//g, "-")}_den_${fmtNgay(document.getElementById("sDen").value).replace(/\//g, "-")}.csv`;
     a.click();
   }
 </script>
